@@ -250,7 +250,7 @@ $('p3').onclick=function(e){var n=up(e,'data-c');
 $('bk').onclick=function(){$('bktxt').value=JSON.stringify(D);$('bkbox').className='';};
 $('bkimp').onclick=function(){try{var o=JSON.parse($('bktxt').value);if(o&&o.spese&&o.inv){D=o;load();save();render();$('bkbox').className='hide';}}catch(e){$('bktxt').value='Testo non valido';}};
 
-load();$('s_dat').value=today();$('i_dat').value=today();render();
+load();$('s_dat').value=today();$('i_dat').value=today();render();tab(1);
 })();
 </script>
 <script>
