@@ -51,6 +51,7 @@ svg polyline{fill:none;stroke-width:2}.l1{stroke:var(--ac)}.l2{stroke:var(--mut)
   <div><div><div class="mut">Sui conti</div><div class="big" id="k1"></div></div></div>
   <div><div><div class="mut">Investimenti</div><div class="big" id="k2"></div></div></div>
  </div>
+ <div class="card"><h2>Andamento a fine mese</h2><select id="ap"></select><div id="a_chart" style="margin-top:8px"></div><div id="a_list"></div></div>
  <div class="card"><h2>Conti e carte</h2><div id="rk"></div></div>
  <div class="card"><h2>Investimenti</h2><div id="rinv"></div></div>
  <div class="card"><label style="margin-top:0">Periodo</label><select id="rp"></select>
@@ -158,6 +159,36 @@ function renderRiep(){
  $('trend').innerHTML=svg+'</svg>';
 }
 
+function renderAnd(){
+ var sel=$('ap'),old=sel.value,h='<option value="all">Patrimonio totale</option><option value="liq">Totale conti</option>',i,j;
+ for(i=0;i<D.conti.length;i++)h+='<option value="k'+i+'">'+esc(D.conti[i])+'</option>';
+ sel.innerHTML=h;sel.value=old;if(!sel.value)sel.value='all';var s=sel.value;
+ var cur=today().slice(0,7),first=cur,ok=/^\d{4}-(0[1-9]|1[0-2])/;
+ function see(d){if(ok.test(d)&&d.slice(0,7)<first)first=d.slice(0,7);}
+ for(i=0;i<D.spese.length;i++)see(D.spese[i].d);
+ if(s==='all')for(i=0;i<D.inv.length;i++)for(j=0;j<D.inv[i].hist.length;j++)see(D.inv[i].hist[j].d);
+ var y=parseInt(first.slice(0,4),10),m=parseInt(first.slice(5),10),k=first,keys=[];
+ while(k<=cur){keys.push(k);m++;if(m>12){m=1;y++;}k=y+'-'+pad(m);}
+ function val(mk){var t=0,a,q,names=s.charAt(0)==='k'?[D.conti[parseInt(s.slice(1),10)]]:D.conti;
+  for(a=0;a<names.length;a++){t+=D.saldi[names[a]]||0;
+   for(q=0;q<D.spese.length;q++){var x=D.spese[q];if(x.d.slice(0,7)>mk)continue;
+    if(x.k===names[a])t+=(x.t==='e'?x.a:-x.a);if(x.t==='g'&&x.k2===names[a])t+=x.a;}}
+  if(s==='all')for(a=0;a<D.inv.length;a++){var f=null;for(q=0;q<D.inv[a].hist.length;q++)if(D.inv[a].hist[q].d.slice(0,7)<=mk)f=D.inv[a].hist[q];if(f)t+=f.v;}
+  return Math.round(t*100)/100;}
+ var V=keys.map(val),from=Math.max(0,keys.length-12),vis=V.slice(from),n=vis.length;
+ var mx=Math.max.apply(null,vis.concat([0])),mn=Math.min.apply(null,vis.concat([0])),r=(mx-mn)||1;
+ function px(a){return n>1?30+a*260/(n-1):160;}function py(v){return 110-(v-mn)/r*90;}
+ function lb(k){return MESI[parseInt(k.slice(5),10)-1].slice(0,3)+' '+k.slice(2,4);}
+ var pts='',dots='';for(i=0;i<n;i++){pts+=px(i)+','+py(vis[i])+' ';dots+='<circle cx="'+px(i)+'" cy="'+py(vis[i])+'" r="3"></circle>';}
+ $('a_chart').innerHTML='<svg viewBox="0 0 300 130"><polyline class="l2" points="30,'+py(0)+' 290,'+py(0)+'"></polyline><polyline class="l1" points="'+pts+'"></polyline>'+dots+
+  '<text x="2" y="12">'+Math.round(mx)+'</text><text x="2" y="'+(py(0)+3)+'">0</text><text x="30" y="126">'+lb(keys[from])+'</text>'+(n>1?'<text x="290" y="126" text-anchor="end">'+lb(cur)+'</text>':'')+'</svg>';
+ h='';
+ for(i=keys.length-1;i>=from;i--){var df=i>0?Math.round((V[i]-V[i-1])*100)/100:null;
+  h+='<div class="item"><div class="m"><div class="n">'+mname(keys[i])+'</div>'+(keys[i]===cur?'<div class="mut">mese in corso</div>':'')+'</div><div class="v">'+eur(V[i])+
+   (df===null?'':'<div class="mut '+(df>0?'pos':df<0?'neg':'')+'">'+(df>0?'▲ ':df<0?'▼ ':'= ')+sg(df)+'</div>')+'</div></div>';}
+ $('a_list').innerHTML=h;
+}
+
 function renderMov(){
  var tr=$('s_t').value==='g';
  fillM($('mese'),false);fillL($('s_k'),D.conti);fillL($('s_k2'),D.conti);fillL($('s_cat'),$('s_t').value==='e'?D.catsE:D.cats);
@@ -217,11 +248,11 @@ function renderSet(){
   h+='<input id="n_'+k+'" type="text" placeholder="Aggiungi" style="margin-top:8px"><button class="btn" data-a="'+k+'">Aggiungi</button></div>';}
  $('lists').innerHTML=h;
 }
-function render(){renderRiep();renderMov();renderInv();renderSet();}
+function render(){renderAnd();renderRiep();renderMov();renderInv();renderSet();}
 
 function tab(n){for(var i=0;i<4;i++){$('p'+i).className=i===n?'':'hide';$('t'+i).className=i===n?'on':'';}}
 for(var q=0;q<4;q++)(function(n){$('t'+n).onclick=function(){tab(n);};})(q);
-$('mese').onchange=renderMov;$('rp').onchange=renderRiep;$('i_f').onchange=renderInv;$('s_t').onchange=renderMov;$('s_k').onchange=renderMov;
+$('ap').onchange=renderAnd;$('mese').onchange=renderMov;$('rp').onchange=renderRiep;$('i_f').onchange=renderInv;$('s_t').onchange=renderMov;$('s_k').onchange=renderMov;
 
 $('s_add').onclick=function(){var a=num($('s_imp').value);if(a===null||a<=0){$('s_imp').focus();return;}
  var tr=$('s_t').value==='g';if(tr&&$('s_k').value===$('s_k2').value){alert('Scegli due conti diversi.');return;}
